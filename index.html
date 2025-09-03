@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style> /* set the CSS */
+
+.line {
+  fill: none;
+  stroke: grey;
+  stroke-width: 2px;
+}
+
+.axisx path {
+    stroke: grey;    
+}
+
+.axisx line {
+    stroke: grey;
+    fill: none;
+
+}
+
+
+.axisx text {
+    stroke: grey;
+    
+}
+
+.axisy path {
+    stroke: grey;
+    
+}
+
+.axisy line {
+    stroke: grey;
+}
+
+.axisy text {
+    stroke: grey;
+}
+
+body {
+  background-color: black;
+}
+
+
+.headline {
+    text-align: center;
+    color: grey;
+    padding-left: 50px;
+    padding-top: 100px;
+    font-family: sans-serif;
+   
+    }
+    
+
+
+.headline1 {
+    text-align:left;
+    color: darkgray;
+    padding-left: 50px;
+    padding-top: 20px;
+
+}
+.remark {
+    color: grey;
+    padding-top: 50px;
+    padding-left: 50px;
+    size: 6px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    font: 16px sans-serif
+}
+ a {
+    text-decoration: none;
+    color: grey;
+ }
+
+
+
+div.tooltip {	
+    position: absolute;			
+    text-align: center;			
+    width: 100px;					
+    height: 30px;					
+    padding: 2px;				
+    font: 12px sans-serif;		
+    background: lightsteelblue;	
+    border: 0px;		
+    border-radius: 8px;			
+    pointer-events: none;			
+}
+#row{
+    display: flex;
+    flex-direction: row;
+    
+}
+
+@media (max-width: 800px) {
+  #row {
+    flex-direction: column;
+  }
+}
+
+  
+
+#chart-area2,#chart-area3,#chart-area4,#chart-area5{
+    width: 35%;
+    margin: 3px;
+
+  
+}
+.myfooter {
+    color: grey;
+    size:10px;
+    padding-top: 100px;
+    padding-left: 20px;
+}
+
+</style>
+<body>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <div id = "chart-area">
+        <h1 class="headline1">How Putin's wars affect his approval rating?</h1>
+
+        <p class="remark">* Red areas mark the start of aggressive Russian military activities and the period of radical decisions taken by Putin</p>
+        
+       
+    </div>
+    <br>
+    
+
+    <div id="row">
+        <div id = "chart-area2">
+            <p class="headline">In August and September 1999, Putin ordered bombing raids against Chechnya followed by a land offensive </p>
+       
+        </div>
+    
+        <div id = "chart-area3">
+            <p class="headline">In August 2008, Russian forces began the invasion of Georgia and launched air attacks throughout the country</p>
+            
+        </div>
+  
+    
+        <div id = "chart-area4">
+            <p class="headline">In February and March 2014, Russia invaded and subsequently annexed Crimean peninsula from Ukraine</p>
+            
+        </div>
+    
+        <div id = "chart-area5">
+            <p class="headline">In February 2022, Russia launched an invasion on Ukraine. The war is still underway</p>
+           
+        </div>
+    </div>
+
+    <footer>
+
+       
+<div class="myfooter">
+        <a href="https://www.levada.ru/indikatory/odobrenie-organov-vlasti/">Source: Levada-Center</a>
+
+    </div>
+        </footer>
+
+<!-- load the d3.js library -->    	
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+
+// set the dimensions and margins 
+var margin = {top: 100, right: 100, bottom: 30, left: 50},
+    width = 1400 - margin.left - margin.right,
+    height = 500 - margin.top - margin.bottom;
+
+// parse the date / time
+var parseTime = d3.timeParse("%b-%Y");
+var formatTime = d3.timeFormat("%B %Y");
+
+// set the ranges
+var x = d3.scaleTime().range([0, width]);
+var y = d3.scaleLinear().range([height, 0]);
+
+// define the 1st line
+var valueline = d3.line()
+    .x(function(d) { return x(d.date); })
+    .y(function(d) { return y(d.approve); })
+    .curve(d3.curveCardinal);
+
+// define the 2nd line
+var valueline2 = d3.line()
+    .x(function(d) { return x(d.date); })
+    .y(function(d) { return y(d.disapprove); })
+    .curve(d3.curveCardinal);
+
+// define the area
+var area = d3.area()
+    .x(function(d) { return x(d.date); })
+    .y0(function(d) { return y(d.approve); })
+    .y1(function(d) { return y(d.disapprove); });
+
+// Define the div for the tooltip
+var div = d3.select("body").append("div")	
+    .attr("class", "tooltip")				
+    .style("opacity", 0);
+
+var chart1 = d3.select("#chart-area").append("svg")
+    .attr("width", width + margin.left + margin.right)
+    .attr("height", height + margin.top + margin.bottom)
+  .append("g")
+    .attr("transform",
+          "translate(" + margin.left + "," + margin.top + ")");
+
+// Get the data
+d3.csv("data2.csv").then(function(data) {
+
+  // format the data
+  data.forEach(function(d) {
+      d.date = parseTime(d.date);
+      d.approve = +d.approve;
+      d.disapprove = +d.disapprove;
+  });
+
+  // Scale the range of the data
+  x.domain(d3.extent(data, function(d) { return d.date; }));
+  y.domain([0, 100]);
+
+  // Add the valueline path.
+ chart1.append("path")
+      .data([data])
+      .attr("class", "line")
+      .attr("d", valueline)
+
+      let areaData = data.slice(0,7);
+// add the area
+  chart1.append("path")
+       .data([areaData])
+       .attr("class", "area")
+       .attr("d", area).style("fill","#760014");  
+
+       let areaData2 = data.slice(108, 110);
+// add the area
+   chart1.append("path")
+       .data([areaData2])
+       .attr("class", "area2")
+       .attr("d", area).style("fill","#760014");  
+      
+       let areaData3 = data.slice(174, 177);
+// add the area
+    chart1.append("path")
+       .data([areaData3])
+       .attr("class", "area3")
+       .attr("d", area).style("fill","#760014");  
+
+       let areaData4 = data.slice(268, 272);
+// add the area
+    chart1.append("path")
+       .data([areaData4])
+       .attr("class", "area4")
+       .attr("d", area).style("fill","#760014");  
+  // Add the valueline2 path.
+  chart1.append("path")
+      .data([data])
+      .attr("class", "line")
+      .style("stroke", "grey")
+      .attr("d", valueline2);
+
+      chart1.selectAll("dot")
+      .data(data)
+    .enter().append("circle")
+      .filter(function(d) { return d.approve > 30 })  
+      .style("fill", "darkgrey")                         
+      .style("fill-opacity", 0.01)                         
+      .attr("r", 2)
+      .attr("cx", function(d) { return x(d.date); })
+      .attr("cy", function(d) { return y(d.approve); })
+      .on("mouseover", function(event,d) {		
+            div.transition()		
+                .duration(200)		
+                .style("opacity", .9);		
+            div	.html(formatTime(d.date) + "<br/>"  + d.approve + "%")	
+                .style("left", (event.pageX) + "px")		
+                .style("top", (event.pageY - 28) + "px");	
+            })					
+        .on("mouseout", function(d) {		
+            div.transition()		
+                .duration(500)		
+                .style("opacity", 0);	
+        });
+
+        chart1.selectAll("dot")
+      .data(data)
+    .enter().append("circle")
+      .filter(function(d) { return d.disapprove < 50})  
+      .style("fill", "darkgrey")                          
+      .style("fill-opacity", 0.01)                          
+      .attr("r", 2)
+      .attr("cx", function(d) { return x(d.date); })
+      .attr("cy", function(d) { return y(d.disapprove); })
+      .on("mouseover", function(event,d) {		
+            div.transition()		
+                .duration(200)		
+                .style("opacity", .9);		
+            div	.html(formatTime(d.date) + "<br/>"  + d.disapprove + "%")	
+                .style("left", (event.pageX) + "px")		
+                .style("top", (event.pageY - 28) + "px");	
+            })					
+        .on("mouseout", function(d) {		
+            div.transition()		
+                .duration(500)		
+                .style("opacity", 0);	
+        });
+
+  // Add the X Axis
+  chart1.append("g")
+      .attr("transform", "translate(0," + height + ")")
+      .attr("class", "axisx")
+      .call(d3.axisBottom(x));
+
+  // Add the Y Axis
+  chart1.append("g")
+      .attr("class", "axisy")
+      .call(d3.axisLeft(y));
+
+  chart1.append("text")
+      .attr("transform", "translate("+(width+20)+","+y(data[10].disapprove)+")")
+      .attr("dy", ".35em")
+      .attr("text-anchor", "start")
+      .style("fill", "grey")
+      .text("Disapprove");
+
+  chart1.append("text")
+      .attr("transform", "translate("+(width+30)+","+y(data[80].approve)+")")
+      .attr("dy", ".35em")
+      .attr("text-anchor", "start")
+      .style("fill", "grey")
+      .text("Approve");
+
+  chart1.append("text")
+  .attr("transform", "translate("+(height-370)+","+y(data[100].approve)+")")
+      .attr("dy", ".10em")
+      .attr("text-anchor", "start")
+      .style("fill", "darkred")
+      .text("War in Chechnya");
+      
+   chart1.append("text")
+  .attr("transform", "translate("+(height+88)+","+y(data[190].approve)+")")
+      .attr("dy", ".10em")
+      .attr("text-anchor", "start")
+      .style("fill", "darkred")
+      .text("War in Georgia");
+
+    chart1.append("text")
+  .attr("transform", "translate("+(height+350)+","+y(data[190].approve)+")")
+      .attr("dy", ".10em")
+      .attr("text-anchor", "start")
+      .style("fill", "darkred")
+      .text("Annexation of Crimea");
+
+      chart1.append("text")
+  .attr("transform", "translate("+(height+800)+","+y(data[190].approve)+")")
+      .attr("dy", ".10em")
+      .attr("text-anchor", "start")
+      .style("fill", "darkred")
+      .text("War in Ukraine");
+  
+});
+
+
+
+var w1 = parseInt(d3.select("#chart-area2").style("width")) - margin.left - margin.right;
+
+console.log(w1)
+
+var chart2 = d3.select("#chart-area2").append("svg")
+    .attr("width", w1 + margin.left + margin.right)
+    .attr("height", height + margin.top + margin.bottom)
+  .append("g")
+    .attr("transform",
+          "translate(" + margin.left + "," + margin.top + ")");
+
+// Get the data
+d3.csv("data1999.csv").then(function(data) {
+   var x = d3.scaleTime().range([0, w1]);
+
+   // define the 1st line
+var valueline = d3.line()
+    .x(function(d) { return x(d.date); })
+    .y(function(d) { return y(d.approve); })
+    .curve(d3.curveCardinal);
+
+// define the 2nd line
+var valueline2 = d3.line()
+    .x(function(d) { return x(d.date); })
+    .y(function(d) { return y(d.disapprove); })
+    .curve(d3.curveCardinal);
+
+// define the area
+var area = d3.area()
+    .x(function(d) { return x(d.date); })
+    .y0(function(d) { return y(d.approve); })
+    .y1(function(d) { return y(d.disapprove); });
+  // format the data
+  data.forEach(function(d) {
+      d.date = parseTime(d.date);
+      d.approve = +d.approve;
+      d.disapprove = +d.disapprove;
+  });
+console.log(data)
+  // Scale the range of the data
+  x.domain(d3.extent(data, function(d) { return d.date; }));
+  y.domain([0, 100]);
+ 
+  // Add the valueline path.
+  chart2.append("path")
+      .data([data])
+      .attr("class", "line")
+      .attr("d", valueline)
+
+  // Add the valueline2 path.
+  chart2.append("path")
+      .data([data])
+      .attr("class", "line")
+      .style("stroke", "grey")
+      .attr("d", valueline2);
+
+let areaData = data.slice(0,7);
+// add the area
+chart2.append("path")
+       .data([areaData])
+       .attr("class", "area")
+       .attr("d", area).style("fill","#760014");
+
+  chart2.selectAll("dot")
+      .data(data)
+    .enter().append("circle")
+      .filter(function(d) { return d.approve > 30 })  
+      .style("fill", "darkgrey")                         
+      .attr("r", 2)
+      .attr("cx", function(d) { return x(d.date); })
+      .attr("cy", function(d) { return y(d.approve); })
+      .on("mouseover", function(event,d) {		
+            div.transition()		
+                .duration(200)		
+                .style("opacity", .9);		
+            div	.html(formatTime(d.date) + "<br/>"  + d.approve + "%")	
+                .style("left", (event.pageX) + "px")		
+                .style("top", (event.pageY - 28) + "px");	
+            })					
+        .on("mouseout", function(d) {		
+            div.transition()		
+                .duration(500)		
+                .style("opacity", 0);	
+        });
+
+  chart2.selectAll("dot")
+      .data(data)
+    .enter().append("circle")
+      .filter(function(d) { return d.disapprove < 50})  
+      .style("fill", "darkgrey")                          
+      .attr("r", 2)
+      .attr("cx", function(d) { return x(d.date); })
+      .attr("cy", function(d) { return y(d.disapprove); })
+      .on("mouseover", function(event,d) {		
+            div.transition()		
+                .duration(200)		
+                .style("opacity", .9);		
+            div	.html(formatTime(d.date) + "<br/>"  + d.disapprove + "%")	
+                .style("left", (event.pageX) + "px")		
+                .style("top", (event.pageY - 28) + "px");	
+            })					
+        .on("mouseout", function(d) {		
+            div.transition()		
+                .duration(500)		
+                .style("opacity", 0);	
+        });
+
+
+  // Add the X Axis
+  chart2.append("g")
+      .attr("transform", "translate(0," + height + ")")
+      .attr("class", "axisx")
+      .call(d3.axisBottom(x).tickFormat(d3.timeFormat("%b")));
+
+  // Add the Y Axis
+  chart2.append("g")
+      .attr("class", "axisy")
+      .call(d3.axisLeft(y));
+
+  chart2.append("text")
+      .attr("transform", "translate("+(w1+10)+","+y(data[data.length-1].disapprove)+")")
+      .attr("dy", ".35em")
+      .attr("text-anchor", "start")
+      .style("fill", "grey")
+      .text("Disapprove");
+
+  chart2.append("text")
+      .attr("transform", "translate("+(w1+10)+","+y(data[data.length-1].approve)+")")
+      .attr("dy", ".35em")
+      .attr("text-anchor", "start")
+      .style("fill", "grey")
+      .text("Approve");
+
+});
+
+
+var w2 = parseInt(d3.select("#chart-area3").style("width")) - margin.left - margin.right;
+//w2 = w2 - margin.left - margin.right
+
+var chart3 = d3.select("#chart-area3").append("svg")
+    .attr("width", w2 + margin.left + margin.right )
+    .attr("height", height + margin.top + margin.bottom)
+  .append("g")
+    .attr("transform",
+          "translate(" + margin.left + "," + margin.top + ")");
+
+// Get the data
+d3.csv("data2008.csv").then(function(data) {
+   var x = d3.scaleTime().range([0, w2]);
+
+   // define the 1st line
+var valueline = d3.line()
+    .x(function(d) { return x(d.date); })
+    .y(function(d) { return y(d.approve); })
+    .curve(d3.curveCardinal);
+
+// define the 2nd line
+var valueline2 = d3.line()
+    .x(function(d) { return x(d.date); })
+    .y(function(d) { return y(d.disapprove); })
+    .curve(d3.curveCardinal);
+
+// define the area
+var area = d3.area()
+    .x(function(d) { return x(d.date); })
+    .y0(function(d) { return y(d.approve); })
+    .y1(function(d) { return y(d.disapprove); });
+  // format the data
+  data.forEach(function(d) {
+      d.date = parseTime(d.date);
+      d.approve = +d.approve;
+      d.disapprove = +d.disapprove;
+  });
+
+  // Scale the range of the data
+  x.domain(d3.extent(data, function(d) { return d.date; }));
+  y.domain([0, 100]);
+
+  // Add the valueline path.
+  chart3.append("path")
+      .data([data])
+      .attr("class", "line")
+      .attr("d", valueline);
+
+  // Add the valueline2 path.
+  chart3.append("path")
+      .data([data])
+      .attr("class", "line")
+      .style("stroke", "grey")
+      .attr("d", valueline2);
+
+      let areaData = data.slice(3,5);
+// add the area
+chart3.append("path")
+       .data([areaData])
+       .attr("class", "area")
+       .attr("d", area).style("fill","#760014");
+
+  chart3.selectAll("dot")
+      .data(data)
+    .enter().append("circle")
+      .filter(function(d) { return d.approve > 30 })  
+      .style("fill", "darkgrey")                         
+      .attr("r", 2)
+      .attr("cx", function(d) { return x(d.date); })
+      .attr("cy", function(d) { return y(d.approve); })
+      .on("mouseover", function(event,d) {		
+            div.transition()		
+                .duration(200)		
+                .style("opacity", .9);		
+            div	.html(formatTime(d.date) + "<br/>"  + d.approve + "%")	
+                .style("left", (event.pageX) + "px")		
+                .style("top", (event.pageY - 28) + "px");	
+            })					
+        .on("mouseout", function(d) {		
+            div.transition()		
+                .duration(500)		
+                .style("opacity", 0);	
+        });
+
+  chart3.selectAll("dot")
+      .data(data)
+    .enter().append("circle")
+      .filter(function(d) { return d.disapprove < 50})  
+      .style("fill", "darkgrey")                          
+      .attr("r", 2)
+      .attr("cx", function(d) { return x(d.date); })
+      .attr("cy", function(d) { return y(d.disapprove); })
+      .on("mouseover", function(event,d) {		
+            div.transition()		
+                .duration(200)		
+                .style("opacity", .9);		
+            div	.html(formatTime(d.date) + "<br/>"  + d.disapprove + "%")	
+                .style("left", (event.pageX) + "px")		
+                .style("top", (event.pageY - 28) + "px");	
+            })					
+        .on("mouseout", function(d) {		
+            div.transition()		
+                .duration(500)		
+                .style("opacity", 0);	
+        });
+
+
+  // Add the X Axis
+  chart3.append("g")
+      .attr("transform", "translate(0," + height + ")")
+      .attr("class", "axisx")
+      .call(d3.axisBottom(x).tickFormat(d3.timeFormat("%b")));
+
+  // Add the Y Axis
+  chart3.append("g")
+      .attr("class", "axisy")
+      .call(d3.axisLeft(y));
+
+  chart3.append("text")
+      .attr("transform", "translate("+(w2+10)+","+y(data[data.length-1].disapprove)+")")
+      .attr("dy", ".35em")
+      .attr("text-anchor", "start")
+      .style("fill", "grey")
+      .text("Disapprove");
+
+  chart3.append("text")
+      .attr("transform", "translate("+(w2+10)+","+y(data[data.length-1].approve)+")")
+      .attr("dy", ".35em")
+      .attr("text-anchor", "start")
+      .style("fill", "grey")
+      .text("Approve");
+
+});
+
+var w3 = parseInt(d3.select("#chart-area4").style("width")) - margin.left - margin.right;
+var chart4 = d3.select("#chart-area4").append("svg")
+    .attr("width", w3 + margin.left + margin.right)
+    .attr("height", height + margin.top + margin.bottom)
+  .append("g")
+    .attr("transform",
+          "translate(" + margin.left + "," + margin.top + ")");
+
+// Get the data
+d3.csv("data2014.csv").then(function(data) {
+   var x = d3.scaleTime().range([0, w3]);
+
+   // define the 1st line
+var valueline = d3.line()
+    .x(function(d) { return x(d.date); })
+    .y(function(d) { return y(d.approve); })
+    .curve(d3.curveCardinal);
+
+// define the 2nd line
+var valueline2 = d3.line()
+    .x(function(d) { return x(d.date); })
+    .y(function(d) { return y(d.disapprove); })
+    .curve(d3.curveCardinal);
+
+// define the area
+var area = d3.area()
+    .x(function(d) { return x(d.date); })
+    .y0(function(d) { return y(d.approve); })
+    .y1(function(d) { return y(d.disapprove); });
+  // format the data
+  data.forEach(function(d) {
+      d.date = parseTime(d.date);
+      d.approve = +d.approve;
+      d.disapprove = +d.disapprove;
+  });
+
+  // Scale the range of the data
+  x.domain(d3.extent(data, function(d) { return d.date; }));
+  y.domain([0, 100]);
+
+  // Add the valueline path.
+  chart4.append("path")
+      .data([data])
+      .attr("class", "line")
+      .attr("d", valueline);
+
+  // Add the valueline2 path.
+  chart4.append("path")
+      .data([data])
+      .attr("class", "line")
+      .style("stroke", "grey")
+      .attr("d", valueline2);
+
+      let areaData = data.slice(1,4);
+// add the area
+chart4.append("path")
+       .data([areaData])
+       .attr("class", "area")
+       .attr("d", area).style("fill","#760014");
+
+  chart4.selectAll("dot")
+      .data(data)
+    .enter().append("circle")
+      .filter(function(d) { return d.approve > 30 })  
+      .style("fill", "darkgrey")                         
+      .attr("r", 2)
+      .attr("cx", function(d) { return x(d.date); })
+      .attr("cy", function(d) { return y(d.approve); })
+      .on("mouseover", function(event,d) {		
+            div.transition()		
+                .duration(200)		
+                .style("opacity", .9);		
+            div	.html(formatTime(d.date) + "<br/>"  + d.approve + "%")	
+                .style("left", (event.pageX) + "px")		
+                .style("top", (event.pageY - 28) + "px");	
+            })					
+        .on("mouseout", function(d) {		
+            div.transition()		
+                .duration(500)		
+                .style("opacity", 0);	
+        });
+
+  chart4.selectAll("dot")
+      .data(data)
+    .enter().append("circle")
+      .filter(function(d) { return d.disapprove < 50})  
+      .style("fill", "darkgrey")                          
+      .attr("r", 2)
+      .attr("cx", function(d) { return x(d.date); })
+      .attr("cy", function(d) { return y(d.disapprove); })
+      .on("mouseover", function(event,d) {		
+            div.transition()		
+                .duration(200)		
+                .style("opacity", .9);		
+            div	.html(formatTime(d.date) + "<br/>"  + d.disapprove + "%")	
+                .style("left", (event.pageX) + "px")		
+                .style("top", (event.pageY - 28) + "px");	
+            })					
+        .on("mouseout", function(d) {		
+            div.transition()		
+                .duration(500)		
+                .style("opacity", 0);	
+        });
+
+
+  // Add the X Axis
+  chart4.append("g")
+      .attr("transform", "translate(0," + height + ")")
+      .attr("class", "axisx")
+      .call(d3.axisBottom(x).tickFormat(d3.timeFormat("%b")));
+
+  // Add the Y Axis
+  chart4.append("g")
+      .attr("class", "axisy")
+      .call(d3.axisLeft(y));
+
+  chart4.append("text")
+      .attr("transform", "translate("+(w3+10)+","+y(data[data.length-1].disapprove)+")")
+      .attr("dy", ".35em")
+      .attr("text-anchor", "start")
+      .style("fill", "grey")
+      .text("Disapprove");
+
+  chart4.append("text")
+      .attr("transform", "translate("+(w3+10)+","+y(data[data.length-1].approve)+")")
+      .attr("dy", ".35em")
+      .attr("text-anchor", "start")
+      .style("fill", "grey")
+      .text("Approve");
+
+});
+
+var w4 = parseInt(d3.select("#chart-area5").style("width")) - margin.left - margin.right;
+var chart5 = d3.select("#chart-area5").append("svg")
+    .attr("width", w4 + margin.left + margin.right)
+    .attr("height", height + margin.top + margin.bottom)
+  .append("g")
+    .attr("transform",
+          "translate(" + margin.left + "," + margin.top + ")");
+
+// Get the data
+d3.csv("data2022.csv").then(function(data) {
+    var x = d3.scaleTime().range([0, w4]);
+
+    // define the 1st line
+var valueline = d3.line()
+    .x(function(d) { return x(d.date); })
+    .y(function(d) { return y(d.approve); })
+    .curve(d3.curveCardinal);
+
+// define the 2nd line
+var valueline2 = d3.line()
+    .x(function(d) { return x(d.date); })
+    .y(function(d) { return y(d.disapprove); })
+    .curve(d3.curveCardinal);
+
+// define the area
+var area = d3.area()
+    .x(function(d) { return x(d.date); })
+    .y0(function(d) { return y(d.approve); })
+    .y1(function(d) { return y(d.disapprove); });
+  // format the data
+  data.forEach(function(d) {
+      d.date = parseTime(d.date);
+      d.approve = +d.approve;
+      d.disapprove = +d.disapprove;
+  });
+
+  // Scale the range of the data
+  x.domain(d3.extent(data, function(d) { return d.date; }));
+  y.domain([0, 100]);
+
+  // Add the valueline path.
+  chart5.append("path")
+      .data([data])
+      .attr("class", "line")
+      .attr("d", valueline);
+   
+
+  // Add the valueline2 path.
+  chart5.append("path")
+      .data([data])
+      .attr("class", "line")
+      .style("stroke", "grey")
+      .attr("d", valueline2);
+    
+
+      let areaData = data.slice(5,9);
+// add the area
+chart5.append("path")
+       .data([areaData])
+       .attr("class", "area")
+       .attr("d", area).style("fill","#760014");
+
+  chart5.selectAll("dot")
+      .data(data)
+    .enter().append("circle")
+      .filter(function(d) { return d.approve > 30 })  
+      .style("fill", "darkgrey")                         
+      .attr("r", 2)
+      .attr("cx", function(d) { return x(d.date); })
+      .attr("cy", function(d) { return y(d.approve); })
+      .on("mouseover", function(event,d) {		
+            div.transition()		
+                .duration(200)		
+                .style("opacity", .9);		
+            div	.html(formatTime(d.date) + "<br/>"  + d.approve + "%")	
+                .style("left", (event.pageX) + "px")		
+                .style("top", (event.pageY - 28) + "px");	
+            })					
+        .on("mouseout", function(d) {		
+            div.transition()		
+                .duration(500)		
+                .style("opacity", 0);	
+        });
+
+  chart5.selectAll("dot")
+      .data(data)
+    .enter().append("circle")
+      .filter(function(d) { return d.disapprove < 50})  
+      .style("fill", "darkgrey")                          
+      .attr("r", 2)
+      .attr("cx", function(d) { return x(d.date); })
+      .attr("cy", function(d) { return y(d.disapprove); })
+      .on("mouseover", function(event,d) {		
+            div.transition()		
+                .duration(200)		
+                .style("opacity", .9);		
+            div	.html(formatTime(d.date) + "<br/>"  + d.disapprove + "%")	
+                .style("left", (event.pageX) + "px")		
+                .style("top", (event.pageY - 28) + "px");	
+            })					
+        .on("mouseout", function(d) {		
+            div.transition()		
+                .duration(500)		
+                .style("opacity", 0);	
+        });
+
+
+  // Add the X Axis
+  chart5.append("g")
+      .attr("transform", "translate(0," + height + ")")
+      .attr("class", "axisx")
+      .call(d3.axisBottom(x).tickFormat(d3.timeFormat("%b")));
+
+  // Add the Y Axis
+  chart5.append("g")
+      .attr("class", "axisy")
+      .call(d3.axisLeft(y));
+
+  chart5.append("text")
+      .attr("transform", "translate("+(w4+10)+","+y(data[data.length-1].disapprove)+")")
+      .attr("dy", ".35em")
+      .attr("text-anchor", "start")
+      .style("fill", "grey")
+      .text("Disapprove");
+
+  chart5.append("text")
+      .attr("transform", "translate("+(w4+10)+","+y(data[data.length-1].approve)+")")
+      .attr("dy", ".35em")
+      .attr("text-anchor", "start")
+      .style("fill", "grey")
+      .text("Approve");
+
+});
+
+
+</script>
+
+</body>
